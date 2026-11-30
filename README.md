@@ -14,6 +14,17 @@ You will run a complete local pipeline: **simulator -> Kafka -> Spark Structured
 
 Evaluation is on the team project (architecture, pipeline, consumers, reliability, demo).
 
+## Diagnostic quiz (session 1)
+A short, **ungraded** quiz (10 questions on Kafka and Spark) at the start of session 1. It tells us what to revisit before the lab.
+
+**Link:** https://efrei-bigdataframework2.ammateck.workers.dev
+
+- It opens when the teacher starts it in class: before that, the page shows "not open yet".
+- Use your **team name**, not your own name.
+- If a class code is required, it is shown in class.
+- You see your score and an explanation for each question straight after submitting. You can resubmit.
+- Works on a phone or a laptop, no account needed.
+
 ## 1. Prerequisites
 
 ### Knowledge
