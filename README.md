@@ -120,9 +120,29 @@ Then the team challenge, and the capstone brief at the end of the session.
 | Restart the lab from scratch | In the notebook: `reset_lab(spark)`. To wipe everything: `docker compose down -v` |
 | Stop everything | `docker compose --profile sim down` |
 
-## 4. Troubleshooting
+## 4. Updating the lab files
+When the teacher announces an update (for example before session 2):
+
+1. **Keep your work first.** In Jupyter, right-click `lab1_student.ipynb`, choose **Duplicate**, and rename the copy `my_lab1.ipynb`. (Or copy the file in your file explorer.) The update replaces `lab1_student.ipynb`.
+2. **Get the new files**, with or without git:
+   - **With git** (in the repository folder):
+     ```
+     git restore lab/notebooks/lab1_student.ipynb
+     git pull
+     ```
+     `git restore` discards your changes to that one file, which is safe because you made a copy in step 1.
+     If git still complains about other files you changed, run `git stash` first, then `git pull`.
+   - **Without git**: download the ZIP again from GitHub and unzip it in a new folder. Copy your `my_lab1.ipynb` into the new `lab/notebooks/` folder if you want to keep it. Stop the old stack first (`docker compose down`, from the old `lab` folder).
+3. **Rebuild the simulator** (from the `lab` folder):
+   ```
+   docker compose --profile sim up -d --build simulator
+   docker compose up -d
+   ```
+
+## 5. Troubleshooting
 | Problem | Fix |
 |---|---|
+| `git pull` says "local changes would be overwritten" | Follow section 4: copy your notebook, `git restore` it, then `git pull` |
 | "Docker Desktop requires virtualization" | Enable Intel VT-x / AMD-V in BIOS/UEFI |
 | `docker` not found | Open a new terminal (or restart the PC) after installing |
 | WSL error on Windows | Run `wsl --update`, then restart Docker Desktop |
