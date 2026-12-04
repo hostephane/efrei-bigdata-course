@@ -19,6 +19,8 @@ Evaluation: a team project (architecture, pipeline, consumers, reliability, demo
 
 After each session, a short summary is added to [notes/](notes/): [session 1](notes/session1.md).
 
+**Get notified:** on this page, click **Watch**, then **Custom**, tick **Releases**. You get one email each time a session is published (`session-1`, `session-2`, ...). Then update your files as described in section 4.
+
 ## Diagnostic quiz (session 1)
 A short, **ungraded** quiz (10 questions on Kafka and Spark) at the start of session 1. It tells us what to revisit before the lab.
 
