@@ -4,15 +4,20 @@ Hands-on course material: from Kafka/Spark processing to a real-life, end-to-end
 You will run a complete local pipeline: **simulator -> Kafka -> Spark Structured Streaming -> Delta Lake -> Postgres / alerts**.
 
 ## Course at a glance
-| # | Theme | You will be able to |
-|---|---|---|
-| 1 | From processing to use cases | Run the pipeline end to end and use its results in 3 ways |
-| 2 | Storage layers and lakehouse | Build reliable Bronze / Silver / Gold tables (Delta) |
-| 3 | Serving the results | SQL analytics, live dashboard, API |
-| 4 | Reliability | Late data, watermarks, exactly-once, monitoring, tests |
-| 5 | Project demos | Present and defend your architecture |
+| # | Date | Theme | You will be able to |
+|---|---|---|---|
+| 1 | Tue 1 Dec PM | From processing to use cases | Run the pipeline end to end and use its results in 3 ways |
+| 2 | Tue 8 Dec AM | Streaming mechanics | Explain Kafka ordering and offsets, event time, watermarks and output modes |
+| 3 | Tue 8 Dec PM | Storage and caches | Choose file formats, partitioning and caches |
+| 4 | Wed 9 Dec AM | Lakehouse (Delta) | Build reliable Bronze / Silver / Gold tables |
+| 5 | Wed 9 Dec PM | Serving the results | Dashboard, API with a cache, alert consumer |
+| 6 | Wed 13 Jan AM | Reliability and operations | Exactly-once, monitoring, recovery, project clinic |
+| 7 | Tue 19 Jan AM | Project demos | Present and defend your architecture |
+| 8 | Tue 19 Jan PM | Individual exam | In person |
 
-Evaluation is on the team project (architecture, pipeline, consumers, reliability, demo).
+Evaluation: a team project (architecture, pipeline, consumers, reliability, demo) and an individual in-person exam. The weights will be confirmed in class.
+
+After each session, a short summary is added to [notes/](notes/): [session 1](notes/session1.md).
 
 ## Diagnostic quiz (session 1)
 A short, **ungraded** quiz (10 questions on Kafka and Spark) at the start of session 1. It tells us what to revisit before the lab.
@@ -133,6 +138,7 @@ More detail: [lab/PREREQUISITES.md](lab/PREREQUISITES.md) and [lab/README.md](la
 
 ## Repository layout
 ```
+notes/                 short summary of each session
 lab/
   docker-compose.yml   Kafka (KRaft), Postgres, Spark + Jupyter, simulator
   notebooks/           lab1_student.ipynb and helper functions

@@ -20,7 +20,7 @@ N_USERS = 500
 
 DUPLICATE_RATE = 0.03
 LATE_RATE = 0.03
-BAD_RATE = 0.01
+BAD_EVERY = 100  # one malformed payload every N events (deterministic)
 FRAUD_EVERY_SEC = 45
 
 
@@ -64,13 +64,18 @@ def fraud_burst(now):
     return events
 
 
+_event_count = 0
+
+
 def to_messages(events):
-    """Yield (key, value) pairs; adds duplicates and the occasional malformed payload."""
+    """Yield (key, value) pairs; adds duplicates and a malformed payload every BAD_EVERY events."""
+    global _event_count
     for e in events:
+        _event_count += 1
         yield e["user_id"], json.dumps(e)
         if random.random() < DUPLICATE_RATE:
             yield e["user_id"], json.dumps(e)
-        if random.random() < BAD_RATE:
+        if _event_count % BAD_EVERY == 0:
             yield e["user_id"], '{"event_id": "broken", "event_time": '
 
 
