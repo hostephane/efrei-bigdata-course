@@ -18,9 +18,11 @@ CATALOG = {
 COUNTRIES = ["FR", "FR", "FR", "DE", "ES", "IT", "BE", "GB"]
 N_USERS = 500
 
-DUPLICATE_RATE = 0.03
-LATE_RATE = 0.03
-BAD_EVERY = 100  # one malformed payload every N events (deterministic)
+DUPLICATE_RATE = float(os.getenv("DUPLICATE_RATE", "0.03"))
+LATE_RATE = float(os.getenv("LATE_RATE", "0.03"))
+LATE_MIN_SEC = int(os.getenv("LATE_MIN_SEC", "60"))
+LATE_MAX_SEC = int(os.getenv("LATE_MAX_SEC", "240"))
+BAD_EVERY = int(os.getenv("BAD_EVERY", "100"))  # one malformed payload every N events (deterministic)
 FRAUD_EVERY_SEC = 45
 
 
@@ -51,7 +53,7 @@ def normal_events(now):
     event_type = random.choices(["view", "add_to_cart", "purchase"], weights=[70, 20, 10])[0]
     event_time = None
     if random.random() < LATE_RATE:
-        event_time = now - timedelta(seconds=random.randint(60, 240))
+        event_time = now - timedelta(seconds=random.randint(LATE_MIN_SEC, LATE_MAX_SEC))
     return [make_event(user_id, event_type, now, event_time)]
 
 
