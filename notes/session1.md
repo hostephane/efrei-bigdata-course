@@ -36,8 +36,10 @@ A stream is a table that only grows. You write a normal DataFrame query, Spark r
 
 ```
 latest event seen: 10:10       delay: 2 minutes       watermark = 10:08
-an event stamped 10:05 arrives -> older than the watermark -> too late, may be dropped
+an event stamped 10:05 arrives -> too late if its window already ended before 10:08
 ```
+
+Precisely: an event up to the delay behind the latest event time is never dropped. Later than that, a windowed aggregation still counts it while its window is open, and drops it once the window ended before the watermark (session 2 shows this in a lab).
 
 It does two jobs: it decides what is too late, and it lets Spark **forget old state** (aggregates, dedup keys), so memory does not grow forever.
 
@@ -82,7 +84,7 @@ Common errors: `'ellipsis' object has no attribute ...` means a TODO is still `.
 3. A consumer crashes after processing but before committing. What happens?
 4. What does the checkpoint contain?
 5. You aggregate with `groupBy` and no watermark. Which output mode is not allowed?
-6. Latest event time is 10:20, delay is 5 minutes. Is an event stamped 10:12 kept?
+6. Latest event time is 10:20, delay is 5 minutes, windows are 1 minute. Is an event stamped 10:12 counted?
 
 <details>
 <summary>Answers</summary>
@@ -92,7 +94,7 @@ Common errors: `'ellipsis' object has no attribute ...` means a TODO is still `.
 3. The message is processed again (at-least-once), so the sink must tolerate duplicates.
 4. Offsets and state, so the query restarts where it stopped.
 5. `append`.
-6. No: the watermark is 10:15 and 10:12 is older, so it is too late.
+6. No: the watermark is 10:15 and its window (10:12-10:13) ended before it, so it is dropped.
 </details>
 
 ## 9. Homework

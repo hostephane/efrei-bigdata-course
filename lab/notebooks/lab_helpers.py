@@ -33,7 +33,7 @@ def stop_all(spark):
 def reset_lab(spark):
     """Stop queries and delete lab output so you can restart from scratch."""
     stop_all(spark)
-    for sub in ("silver", "chk"):
+    for sub in ("silver", "chk", "lab2"):
         shutil.rmtree(Path(LAKE) / sub, ignore_errors=True)
     conn = psycopg2.connect(**PG)
     try:
@@ -146,3 +146,118 @@ def upsert_revenue(batch_df, batch_id):
             )
     finally:
         conn.close()
+
+
+# ---------------------------------------------------------------------------
+# Lab 2: controlled events (JSON files) so you can predict exactly what Spark does
+# ---------------------------------------------------------------------------
+_lab2 = {"dir": None, "n": 0, "log": []}
+_seen = {}
+
+
+def lab2_new_run(spark):
+    """Stop all queries and start a clean input folder. Returns (input_path, checkpoint_path)."""
+    import time
+
+    stop_all(spark)
+    run = Path(LAKE) / "lab2" / str(int(time.time() * 1000))
+    (run / "in").mkdir(parents=True)
+    _lab2.update(dir=run, n=0, log=[])
+    return str(run / "in"), str(run / "chk")
+
+
+def lab2_send(events):
+    """Drop one file of events. Each event: (event_id, "HH:MM:SS") or (event_id, "HH:MM:SS", amount)."""
+    import json
+    import os
+
+    _lab2["n"] += 1
+    lines = []
+    for e in events:
+        event_id, hhmmss = e[0], e[1]
+        amount = e[2] if len(e) > 2 else 10.0
+        lines.append(
+            json.dumps(
+                {"event_id": event_id, "event_time": f"2026-01-01T{hhmmss}Z", "user_id": "u1", "amount": amount}
+            )
+        )
+    target = _lab2["dir"] / "in" / f"batch_{_lab2['n']:03d}.json"
+    tmp = target.with_name("." + target.name)  # Spark ignores files starting with a dot
+    tmp.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    os.replace(tmp, target)
+
+
+def lab2_sink(batch_df, batch_id):
+    """foreachBatch sink: remembers what each micro-batch emitted so lab2_run can print it."""
+    rows = batch_df.collect()
+    if rows:
+        _lab2["log"].append((batch_id, rows))
+
+
+def _fmt_row(row):
+    parts = []
+    for key, value in row.asDict().items():
+        if value is None:
+            continue
+        if key == "window":
+            parts.append(f"window {value.start:%H:%M}-{value.end:%H:%M}")
+        elif hasattr(value, "strftime"):
+            parts.append(f"{key}={value:%H:%M:%S}")
+        else:
+            parts.append(f"{key}={value}")
+    return "  ".join(parts)
+
+
+def lab2_stats(q):
+    """Totals read from the query progress: watermark, max event time seen, state rows, rows dropped as late."""
+    st = _seen.setdefault(q.id, {"last": -1, "dropped": 0, "max": None, "wm": None, "state": 0})
+    for p in q.recentProgress:
+        if p["batchId"] <= st["last"]:
+            continue
+        st["last"] = p["batchId"]
+        ops = p.get("stateOperators") or []
+        st["dropped"] += sum(o.get("numRowsDroppedByWatermark", 0) for o in ops)
+        st["state"] = sum(o.get("numRowsTotal", 0) for o in ops)
+        et = p.get("eventTime") or {}
+        st["max"] = max(filter(None, [st["max"], et.get("max")]), default=None)
+        st["wm"] = et.get("watermark") or st["wm"]
+    return st
+
+
+def _clock(ts):
+    return ts[11:19] if ts else "-"
+
+
+def _stats_line(q):
+    st = lab2_stats(q)
+    return (
+        f"max event time {_clock(st['max'])} | watermark {_clock(st['wm'])} | "
+        f"state rows {st['state']} | dropped as late so far {st['dropped']}"
+    )
+
+
+def lab2_run(q):
+    """Process everything sent so far, then print what was emitted and the watermark/state numbers."""
+    import time
+
+    q.processAllAvailable()
+    time.sleep(3)  # lets the extra micro-batch that applies the new watermark run
+    q.processAllAvailable()
+    log = list(_lab2["log"])
+    _lab2["log"].clear()
+    if not log:
+        print("emitted: nothing")
+    for batch_id, rows in log:
+        for line in sorted(_fmt_row(r) for r in rows):
+            print(f"emitted (batch {batch_id}): {line}")
+    print(_stats_line(q))
+
+
+def lab2_watch(q, seconds=60, every=10):
+    """Print the watermark, state size and late-dropped rows of a running query."""
+    import time
+
+    end = time.time() + seconds
+    while time.time() < end:
+        time.sleep(every)
+        print(_stats_line(q))
