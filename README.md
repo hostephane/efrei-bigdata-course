@@ -17,7 +17,7 @@ You will run a complete local pipeline: **simulator -> Kafka -> Spark Structured
 
 Evaluation: a team project (architecture, pipeline, consumers, reliability, demo) and an individual in-person exam. The weights will be confirmed in class.
 
-After each session, a short summary is added to [notes/](notes/): [session 1](notes/session1.md).
+After each session, a short summary is added to [notes/](notes/): [session 1](notes/session1.md), [session 2](notes/session2.md).
 
 **Get notified:** on this page, click **Watch**, then **Custom**, tick **Releases**. You get one email each time a session is published (`session-1`, `session-2`, ...). Then update your files as described in section 4.
 
