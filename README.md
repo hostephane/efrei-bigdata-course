@@ -4,15 +4,22 @@ Hands-on course material: from Kafka/Spark processing to a real-life, end-to-end
 You will run a complete local pipeline: **simulator -> Kafka -> Spark Structured Streaming -> Delta Lake -> Postgres / alerts**.
 
 ## Course at a glance
-| # | Theme | You will be able to |
-|---|---|---|
-| 1 | From processing to use cases | Run the pipeline end to end and use its results in 3 ways |
-| 2 | Storage layers and lakehouse | Build reliable Bronze / Silver / Gold tables (Delta) |
-| 3 | Serving the results | SQL analytics, live dashboard, API |
-| 4 | Reliability | Late data, watermarks, exactly-once, monitoring, tests |
-| 5 | Project demos | Present and defend your architecture |
+| # | Date | Theme | You will be able to |
+|---|---|---|---|
+| 1 | Tue 1 Dec PM | From processing to use cases | Run the pipeline end to end and use its results in 3 ways |
+| 2 | Tue 8 Dec AM | Streaming mechanics | Explain Kafka ordering and offsets, event time, watermarks and output modes |
+| 3 | Tue 8 Dec PM | Storage and caches | Choose file formats, partitioning and caches |
+| 4 | Wed 9 Dec AM | Lakehouse (Delta) | Build reliable Bronze / Silver / Gold tables |
+| 5 | Wed 9 Dec PM | Serving the results | Dashboard, API with a cache, alert consumer |
+| 6 | Wed 13 Jan AM | Reliability and operations | Exactly-once, monitoring, recovery, project clinic |
+| 7 | Tue 19 Jan AM | Project demos | Present and defend your architecture |
+| 8 | Tue 19 Jan PM | Individual exam | In person |
 
-Evaluation is on the team project (architecture, pipeline, consumers, reliability, demo).
+Evaluation: a team project (architecture, pipeline, consumers, reliability, demo) and an individual in-person exam. The weights will be confirmed in class.
+
+After each session, a short summary is added to [notes/](notes/): [session 1](notes/session1.md).
+
+**Get notified:** on this page, click **Watch**, then **Custom**, tick **Releases**. You get one email each time a session is published (`session-1`, `session-2`, ...). Then update your files as described in section 4.
 
 ## Diagnostic quiz (session 1)
 A short, **ungraded** quiz (10 questions on Kafka and Spark) at the start of session 1. It tells us what to revisit before the lab.
@@ -115,9 +122,29 @@ Then the team challenge, and the capstone brief at the end of the session.
 | Restart the lab from scratch | In the notebook: `reset_lab(spark)`. To wipe everything: `docker compose down -v` |
 | Stop everything | `docker compose --profile sim down` |
 
-## 4. Troubleshooting
+## 4. Updating the lab files
+When the teacher announces an update (for example before session 2):
+
+1. **Keep your work first.** In Jupyter, right-click `lab1_student.ipynb`, choose **Duplicate**, and rename the copy `my_lab1.ipynb`. (Or copy the file in your file explorer.) The update replaces `lab1_student.ipynb`.
+2. **Get the new files**, with or without git:
+   - **With git** (in the repository folder):
+     ```
+     git restore lab/notebooks/lab1_student.ipynb
+     git pull
+     ```
+     `git restore` discards your changes to that one file, which is safe because you made a copy in step 1.
+     If git still complains about other files you changed, run `git stash` first, then `git pull`.
+   - **Without git**: download the ZIP again from GitHub and unzip it in a new folder. Copy your `my_lab1.ipynb` into the new `lab/notebooks/` folder if you want to keep it. Stop the old stack first (`docker compose down`, from the old `lab` folder).
+3. **Rebuild the simulator** (from the `lab` folder):
+   ```
+   docker compose --profile sim up -d --build simulator
+   docker compose up -d
+   ```
+
+## 5. Troubleshooting
 | Problem | Fix |
 |---|---|
+| `git pull` says "local changes would be overwritten" | Follow section 4: copy your notebook, `git restore` it, then `git pull` |
 | "Docker Desktop requires virtualization" | Enable Intel VT-x / AMD-V in BIOS/UEFI |
 | `docker` not found | Open a new terminal (or restart the PC) after installing |
 | WSL error on Windows | Run `wsl --update`, then restart Docker Desktop |
@@ -133,6 +160,7 @@ More detail: [lab/PREREQUISITES.md](lab/PREREQUISITES.md) and [lab/README.md](la
 
 ## Repository layout
 ```
+notes/                 short summary of each session
 lab/
   docker-compose.yml   Kafka (KRaft), Postgres, Spark + Jupyter, simulator
   notebooks/           lab1_student.ipynb and helper functions

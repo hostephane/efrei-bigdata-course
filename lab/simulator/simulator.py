@@ -18,9 +18,11 @@ CATALOG = {
 COUNTRIES = ["FR", "FR", "FR", "DE", "ES", "IT", "BE", "GB"]
 N_USERS = 500
 
-DUPLICATE_RATE = 0.03
-LATE_RATE = 0.03
-BAD_RATE = 0.01
+DUPLICATE_RATE = float(os.getenv("DUPLICATE_RATE", "0.03"))
+LATE_RATE = float(os.getenv("LATE_RATE", "0.03"))
+LATE_MIN_SEC = int(os.getenv("LATE_MIN_SEC", "60"))
+LATE_MAX_SEC = int(os.getenv("LATE_MAX_SEC", "240"))
+BAD_EVERY = int(os.getenv("BAD_EVERY", "100"))  # one malformed payload every N events (deterministic)
 FRAUD_EVERY_SEC = 45
 
 
@@ -51,7 +53,7 @@ def normal_events(now):
     event_type = random.choices(["view", "add_to_cart", "purchase"], weights=[70, 20, 10])[0]
     event_time = None
     if random.random() < LATE_RATE:
-        event_time = now - timedelta(seconds=random.randint(60, 240))
+        event_time = now - timedelta(seconds=random.randint(LATE_MIN_SEC, LATE_MAX_SEC))
     return [make_event(user_id, event_type, now, event_time)]
 
 
@@ -64,13 +66,18 @@ def fraud_burst(now):
     return events
 
 
+_event_count = 0
+
+
 def to_messages(events):
-    """Yield (key, value) pairs; adds duplicates and the occasional malformed payload."""
+    """Yield (key, value) pairs; adds duplicates and a malformed payload every BAD_EVERY events."""
+    global _event_count
     for e in events:
+        _event_count += 1
         yield e["user_id"], json.dumps(e)
         if random.random() < DUPLICATE_RATE:
             yield e["user_id"], json.dumps(e)
-        if random.random() < BAD_RATE:
+        if _event_count % BAD_EVERY == 0:
             yield e["user_id"], '{"event_id": "broken", "event_time": '
 
 
