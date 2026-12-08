@@ -33,7 +33,7 @@ def stop_all(spark):
 def reset_lab(spark):
     """Stop queries and delete lab output so you can restart from scratch."""
     stop_all(spark)
-    for sub in ("silver", "chk", "lab2"):
+    for sub in ("silver", "chk", "lab2", "lab3"):
         shutil.rmtree(Path(LAKE) / sub, ignore_errors=True)
     conn = psycopg2.connect(**PG)
     try:
@@ -261,3 +261,66 @@ def lab2_watch(q, seconds=60, every=10):
     while time.time() < end:
         time.sleep(every)
         print(_stats_line(q))
+
+
+# ---------------------------------------------------------------------------
+# Lab 3: storage formats, partitioning, cache, small files
+# ---------------------------------------------------------------------------
+LAB3 = f"{LAKE}/lab3"
+
+
+def lab3_make_data(spark, rows=2_000_000):
+    """Write `rows` generated click events as JSON in /data/lab3/json (once). Same data for everyone."""
+    from pyspark.sql import functions as F
+
+    path = f"{LAB3}/json"
+    if (Path(path) / "_SUCCESS").exists():
+        print(f"{path} already exists, nothing to do")
+        return path
+
+    def pick(values, modulo):
+        return F.element_at(F.array(*[F.lit(v) for v in values]), (F.col("id") % modulo + 1).cast("int"))
+
+    df = (
+        spark.range(rows)
+        .withColumn("event_id", F.concat(F.lit("e"), F.col("id").cast("string")))
+        .withColumn("user_id", F.concat(F.lit("u"), (F.col("id") % 5000).cast("string")))
+        .withColumn("category", pick(["books", "games", "home", "sport", "toys", "music"], 6))
+        .withColumn("country", pick(["FR", "DE", "ES", "IT", "UK"], 5))
+        .withColumn("event_type", pick(["view", "view", "view", "cart", "purchase"], 5))
+        .withColumn("amount", F.round(F.rand(1) * 100, 2))
+        .withColumn("event_time", F.expr("timestamp'2026-12-01 00:00:00' + make_interval(0, 0, 0, 0, 0, 0, id % 604800)"))
+        .withColumn("day", F.to_date("event_time"))
+        .drop("id")
+    )
+    df.write.mode("overwrite").json(path)
+    print(f"wrote {rows} events to {path}")
+    return path
+
+
+def lab3_size_mb(path):
+    """Total size of a folder in MB."""
+    total = sum(f.stat().st_size for f in Path(path).rglob("*") if f.is_file())
+    if not Path(path).exists():
+        raise FileNotFoundError(f"{path} does not exist: did you finish the TODO above?")
+    return round(total / 1e6, 1)
+
+
+def lab3_files(path, suffix=""):
+    """Number of data files (name ends with `suffix`) in a folder tree."""
+    return sum(1 for f in Path(path).rglob("*") if f.is_file() and f.name.endswith(suffix) and not f.name.startswith((".", "_")))
+
+
+def lab3_time(fn, runs=3):
+    """Run fn `runs` times and return the best time in seconds (the first run is slower: disk and JVM warm up)."""
+    import time
+
+    best = None
+    for _ in range(runs):
+        start = time.time()
+        result = fn()
+        took = time.time() - start
+        if result is Ellipsis:
+            raise NotImplementedError("A TODO is still `...`: replace it")
+        best = took if best is None else min(best, took)
+    return round(best, 2)
